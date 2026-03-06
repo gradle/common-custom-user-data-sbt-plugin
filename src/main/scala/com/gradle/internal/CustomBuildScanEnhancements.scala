@@ -223,7 +223,7 @@ private class CustomBuildScanEnhancements(serverConfig: Server, logger: Logger) 
         refName <- env.envVariable[String]("GITHUB_REF_NAME")
         prNumber <- refName match {
           case PullRequestRefPattern(num) => Some(num)
-          case _ => None
+          case _                          => None
         }
       } yield sbt.url(s"$url/$repository/pull/$prNumber")
 

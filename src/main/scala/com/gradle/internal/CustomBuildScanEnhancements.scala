@@ -201,23 +201,43 @@ private class CustomBuildScanEnhancements(serverConfig: Server, logger: Logger) 
     }
   }
 
+  private val PullRequestRefPattern = """^(\d+)/merge$""".r
+
+  // GITHUB_HEAD_REF is only set for pull request events, and GITHUB_REF_NAME is then "<pr_number>/merge"
+  private def gitHubPullRequestNumber(implicit env: Env): Option[String] = {
+    val isPullRequestBuild = env.envVariable[String]("GITHUB_HEAD_REF").exists(_.nonEmpty)
+    if (!isPullRequestBuild) None
+    else env.envVariable[String]("GITHUB_REF_NAME").collect { case PullRequestRefPattern(prNumber) => prNumber }
+  }
+
   private def captureGitHubActions(implicit env: Env): BuildScan => BuildScan = {
     if (!isGitHubActions) identity
     else {
+      val serverUrl = env.envVariable[URL]("GITHUB_SERVER_URL")
+      val gitRepository = env.envVariable[String]("GITHUB_REPOSITORY")
+
       val buildUrl = for {
-        url <- env.envVariable[URL]("GITHUB_SERVER_URL")
-        repository <- env.envVariable[String]("GITHUB_REPOSITORY")
+        url <- serverUrl
+        repository <- gitRepository
         runId <- env.envVariable[String]("GITHUB_RUN_ID")
       } yield sbt.url(s"$url/$repository/actions/runs/$runId")
+
+      val headRef = env.envVariable[String]("GITHUB_HEAD_REF").filter(_.nonEmpty)
+      val pullRequestUrl = for {
+        url <- serverUrl
+        repository <- gitRepository
+        prNumber <- gitHubPullRequestNumber
+      } yield sbt.url(s"$url/$repository/pull/$prNumber")
 
       val ops = Seq(
         (bs: BuildScan) => bs.withValue("CI provider", "GitHub Actions"),
         ifDefined(buildUrl)(_.withLink("GitHub Actions build", _)),
+        ifDefined(pullRequestUrl)(_.withLink("GitHub pull request", _)),
         ifDefined(env.envVariable[String]("GITHUB_WORKFLOW"))(withCustomValueAndSearchLink(_, "CI workflow", _)),
         ifDefined(env.envVariable[String]("GITHUB_RUN_ID"))(withCustomValueAndSearchLink(_, "CI run", _)),
         ifDefined(env.envVariable[String]("GITHUB_ACTION"))(withCustomValueAndSearchLink(_, "CI step", _)),
         ifDefined(env.envVariable[String]("GITHUB_JOB"))(withCustomValueAndSearchLink(_, "CI job", _)),
-        ifDefined(env.envVariable[String]("GITHUB_HEAD_REF").filter(_.nonEmpty))(_.withValue("PR branch", _))
+        ifDefined(headRef)(_.withValue("PR branch", _))
       )
       Function.chain(ops)
     }

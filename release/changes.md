@@ -1,1 +1,1 @@
-- [NEW] TBD
+- [NEW] For GitHub PRs, add a `GitHub pull request` link to the Build Scan

@@ -203,6 +203,13 @@ private class CustomBuildScanEnhancements(serverConfig: Server, logger: Logger) 
 
   private val PullRequestRefPattern = """^(\d+)/merge$""".r
 
+  // GITHUB_HEAD_REF is only set for pull request events, and GITHUB_REF_NAME is then "<pr_number>/merge"
+  private def gitHubPullRequestNumber(implicit env: Env): Option[String] = {
+    val isPullRequestBuild = env.envVariable[String]("GITHUB_HEAD_REF").exists(_.nonEmpty)
+    if (!isPullRequestBuild) None
+    else env.envVariable[String]("GITHUB_REF_NAME").collect { case PullRequestRefPattern(prNumber) => prNumber }
+  }
+
   private def captureGitHubActions(implicit env: Env): BuildScan => BuildScan = {
     if (!isGitHubActions) identity
     else {
@@ -219,12 +226,7 @@ private class CustomBuildScanEnhancements(serverConfig: Server, logger: Logger) 
       val pullRequestUrl = for {
         url <- serverUrl
         repository <- gitRepository
-        _ <- headRef
-        refName <- env.envVariable[String]("GITHUB_REF_NAME")
-        prNumber <- refName match {
-          case PullRequestRefPattern(num) => Some(num)
-          case _                          => None
-        }
+        prNumber <- gitHubPullRequestNumber
       } yield sbt.url(s"$url/$repository/pull/$prNumber")
 
       val ops = Seq(

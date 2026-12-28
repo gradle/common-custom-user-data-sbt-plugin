@@ -1,1 +1,2 @@
 - [NEW] For GitHub PRs, add a `GitHub pull request` link to the Build Scan
+- [FIX] `GitHub source` and `GitLab source` links can include userinfo embedded in the Git remote URL

@@ -114,10 +114,12 @@ class UtilsTest extends AnyFlatSpec with Matchers with TableDrivenPropertyChecks
   )
 
   private val userInfoTable = Table(
+    ("url", "expected redacted url"),
     ("https://user:password@acme.com/acme-inc/my-project", "https://******@acme.com/acme-inc/my-project"),
     ("https://user%1Fname:password@acme.com/acme-inc/my-project", "https://******@acme.com/acme-inc/my-project"),
     ("https://user:secret%1Fpassword@acme.com/acme-inc/my-project", "https://******@acme.com/acme-inc/my-project"),
     ("https://user:secret%1password@acme.com/acme-inc/my-project", null),
+    ("http-gitlab:acme-inc/my-project.git", null),
     ("https://ghp_SECRET@github.com/acme-inc/my-project.git", "https://******@github.com/acme-inc/my-project.git"),
     (
       "git@github.com:gradle/common-custom-user-data-gradle-plugin.git",

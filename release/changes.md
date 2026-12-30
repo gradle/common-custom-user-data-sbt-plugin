@@ -1,2 +1,3 @@
 - [NEW] For GitHub PRs, add a `GitHub pull request` link to the Build Scan
 - [FIX] `GitHub source` and `GitLab source` links can include userinfo embedded in the Git remote URL
+- [FIX] sbt project fails to load when the Git remote uses an SSH host alias starting with `http`

@@ -45,7 +45,7 @@ object Utils {
   }
 
   private[gradle] def redactUserInfo(url: String): Option[String] =
-    if (!url.startsWith("http")) Some(url) else Try(new URI(url)).toOption.map(redactUserInfo).map(_.toString)
+    if (!url.startsWith("http")) Some(url) else Try(new URI(url)).map(redactUserInfo).toOption.map(_.toString)
 
   private def redactUserInfo(u: URI): URI =
     new URI(u.getScheme, redact(u.getUserInfo), u.getHost, u.getPort, u.getRawPath, u.getRawQuery, u.getRawFragment)
